@@ -1,0 +1,32 @@
+# Secrets — never commit
+.env
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Generated data (rebuilt by the pipeline)
+data/lake/*
+!data/lake/.gitkeep
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Local stores and logs
+chroma/
+*.sqlite
+*.sqlite3
+logs/
+
+# Tooling / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
