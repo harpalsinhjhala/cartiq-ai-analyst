@@ -15,6 +15,7 @@ htmlcov/
 # Generated data (rebuilt by the pipeline)
 data/lake/*
 !data/lake/.gitkeep
+data/lake_demo/
 spark-warehouse/
 metastore_db/
 derby.log
@@ -30,3 +31,6 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local tool binaries (winutils for Spark on Windows)
+.tools/
