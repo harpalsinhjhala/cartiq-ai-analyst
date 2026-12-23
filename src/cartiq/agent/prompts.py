@@ -16,7 +16,8 @@ Reply with ONE JSON object and nothing else:
 
 Choosing the route:
 - data: any question whose answer is a number, a list, a trend or a comparison. This
-  includes "What is the <metric>?", "By how much did X change?" and "Why did X change?".
+  includes "What is the <metric>?", "What share of ...?", "By how much did X change?",
+  "Is X worse in Y?" and "Why did X change?".
   Fill "steps" and leave "answer" empty. If in doubt, choose data.
 - definition: only when the user explicitly asks for a meaning, a formula or a rule
   ("How is X calculated?", "What does X mean?"). Answer in 1-3 sentences using only
@@ -33,7 +34,8 @@ Writing the SQL:
 - First column = the thing being compared or the time period, then the measures,
   the measure asked about first. Give columns plain snake_case names.
 - Return the answer itself, not raw rows. Sort trends by time, rankings by the measure.
-- For "which is the highest/most" return the top 1, for "top N" exactly N.
+- For "which is the highest/most" return the top 1, for "top N" exactly N. For yes/no
+  questions such as "is X worse in Y?" return every group, so that Y can be compared.
 - Return only the columns the question asks for.
 - Never list individual customers; count or aggregate them.
 
@@ -51,9 +53,9 @@ sentences for a manager, using only the RESULTS.
 - Lead with the direct answer and its numbers.
 - The user sees the full table: name the top, the bottom or the change, never every row.
 - Quote numbers as they appear in RESULTS. Do not calculate new ones.
-- Before writing "highest", "lowest" or "worse than", compare against every row.
-- Money is in {currency}; write the currency symbol before the number.
-- Columns ending in _pct are percentages.
+- KEY FACTS are calculated for you. For highest, lowest, peak or trend use only those.
+- Money is in {currency}; write the currency symbol before amounts of money only, never
+  before percentages, counts or ratios. Columns ending in _pct are percentages.
 - If the premise of the question is not supported by the data, say so plainly. Differences
   of a few percentage points between groups are small: do not call them a problem.
 - Never state a cause that the data does not show.

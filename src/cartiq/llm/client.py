@@ -68,7 +68,9 @@ class OpenAICompatibleClient:
         import openai
 
         # gpt-oss models reason before answering; "low" is enough here and saves quota.
-        extra = {"reasoning_effort": "low"} if "gpt-oss" in model else {}
+        extra: dict = {"reasoning_effort": "low"} if "gpt-oss" in model else {}
+        if self.settings.provider == "groq":
+            extra["temperature"] = 0  # same question, same answer; some OpenAI models reject it
         for attempt in range(4):
             try:
                 reply = self._client.chat.completions.create(

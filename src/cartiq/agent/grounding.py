@@ -25,10 +25,33 @@ SCALE = {
 MAX_PAIRWISE_ROWS = 60
 
 
+def key_facts(df: pd.DataFrame) -> str:
+    """Highest, lowest, first and last value of each measure, calculated here.
+
+    Models often misread which row is the highest. Giving them the answer means they
+    only have to phrase it.
+    """
+    if len(df) < 2 or pd.api.types.is_float_dtype(df.iloc[:, 0]):
+        return ""
+    names = df.iloc[:, 0].astype(str)
+    lines = []
+    for column in df.columns[1:]:
+        values = df[column]
+        if not pd.api.types.is_numeric_dtype(values) or values.isna().any():
+            continue
+        spots = {"highest": values.argmax(), "lowest": values.argmin(), "first": 0, "last": -1}
+        facts = [f"{k} {_format(values.iloc[i])} ({names.iloc[i]})" for k, i in spots.items()]
+        lines.append(f"{column}: " + ", ".join(facts))
+    return "\n".join(lines)
+
+
+def tidy_numbers(text: str) -> str:
+    """Some models group digits with thin or non-breaking spaces. Use commas instead."""
+    return re.sub(r"(?<=\d)[\u00a0\u2009\u202f](?=\d{3}\b)", ",", text)
+
+
 def ungrounded_numbers(text: str, question: str, results: list[pd.DataFrame]) -> list[str]:
     """Numbers in `text` that cannot be traced to the results or the question."""
-    # Some models group digits with thin or non-breaking spaces: 1\u202f850\u202f583.
-    text = re.sub(r"(?<=\d)[\u00a0\u2009\u202f](?=\d{3}\b)", "", text)
     known = _known_values(results)
     # Dates and labels such as '2024-10' or '11-15 min' are compared as text.
     context = question + " " + " ".join(df.to_csv(index=False) for df in results)

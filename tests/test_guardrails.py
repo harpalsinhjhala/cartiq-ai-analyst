@@ -4,7 +4,7 @@ import duckdb
 import pandas as pd
 import pytest
 
-from cartiq.agent.grounding import plain_summary, ungrounded_numbers
+from cartiq.agent.grounding import key_facts, plain_summary, tidy_numbers, ungrounded_numbers
 from cartiq.guardrails.input_guard import check_question
 from cartiq.serving.duckdb_store import QueryTimeoutError, run_query
 
@@ -64,7 +64,6 @@ RESULT = pd.DataFrame({"month": ["2024-09", "2024-10"], "gmv": [518695.03, 53770
         "GMV reached ₹5.38 lakh, up from ₹5.19 lakh.",
         "GMV rose by ₹19,007.91 to ₹537,703.",
         "GMV grew over the 2 months.",
-        "GMV was 537\u202f702.94.",
     ],
 )
 def test_numbers_from_the_result_are_accepted(text):
@@ -79,3 +78,19 @@ def test_invented_numbers_are_found(text):
 def test_plain_summary_states_the_result():
     assert plain_summary([RESULT.head(1)]) == "Month: 2024-09, GMV: 518,695.03."
     assert plain_summary([RESULT.head(0)]) == "No data matches this question."
+
+
+def test_thin_spaces_in_numbers_become_commas():
+    text = tidy_numbers("GMV was \u20b9537\u202f702.94 in 2024\u202fQ4")
+    assert text == "GMV was \u20b9537,702.94 in 2024\u202fQ4"
+    assert ungrounded_numbers("GMV was 537,702.94", "", [RESULT]) == []
+
+
+def test_key_facts_are_calculated_from_all_rows():
+    df = pd.DataFrame(
+        {"month": ["2023-06", "2023-07", "2023-08"], "on_time_pct": [70.1, 75.9, 63.4]}
+    )
+    assert key_facts(df) == (
+        "on_time_pct: highest 75.90 (2023-07), lowest 63.40 (2023-08), "
+        "first 70.10 (2023-06), last 63.40 (2023-08)"
+    )

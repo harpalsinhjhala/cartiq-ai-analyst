@@ -26,7 +26,7 @@ import pandas as pd
 from langgraph.graph import END, START, StateGraph
 
 from cartiq.agent import prompts
-from cartiq.agent.grounding import plain_summary, ungrounded_numbers
+from cartiq.agent.grounding import key_facts, plain_summary, tidy_numbers, ungrounded_numbers
 from cartiq.agent.parsing import PlanError, parse_plan, strip_sql
 from cartiq.config import MAX_SQL_ATTEMPTS
 from cartiq.guardrails.input_guard import check_question
@@ -231,6 +231,7 @@ class AgentGraph:
         tables = "\n\n".join(
             f"{step['title']} ({len(df)} rows)\n"
             f"{df.head(MAX_ROWS_IN_PROMPT).round(2).to_csv(index=False)}"
+            f"KEY FACTS\n{key_facts(df)}"
             for df, step in zip(results, state["steps"], strict=True)
         )
         try:
@@ -241,7 +242,7 @@ class AgentGraph:
         except LLMError as exc:
             return fallback | {"error": str(exc)}  # the data is still a valid answer
         update = {"llm_calls": [*state["llm_calls"], reply]}
-        text = reply.text.strip()
+        text = tidy_numbers(reply.text.strip())
         invented = ungrounded_numbers(text, state["standalone_question"], results)
         if not text or invented:
             return fallback | update | {"grounded": False}
