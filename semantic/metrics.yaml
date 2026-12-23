@@ -1,0 +1,142 @@
+# Exact metric definitions. The agent must use these expressions as written.
+# Percentages are on a 0-100 scale. Every ratio is a ratio of sums, never an
+# average of ratios. In CASE/FILTER form they work at any grain and any filter.
+
+gmv:
+  name: GMV (gross merchandise value)
+  description: Total value of orders placed, in rupees.
+  sql: SUM(fact_orders.order_total)
+  tables: [fact_orders]
+  unit: INR
+order_count:
+  name: Order count
+  description: Number of orders.
+  sql: COUNT(fact_orders.order_id)
+  tables: [fact_orders]
+  unit: count
+aov:
+  name: Average order value (AOV)
+  description: GMV divided by the number of orders.
+  sql: SUM(fact_orders.order_total) / COUNT(fact_orders.order_id)
+  tables: [fact_orders]
+  unit: INR
+units_sold:
+  name: Units sold
+  description: Total quantity of products sold.
+  sql: SUM(fact_orders.quantity)
+  tables: [fact_orders]
+  unit: count
+gross_margin:
+  name: Gross margin
+  description: Total gross margin in rupees.
+  sql: SUM(fact_orders.gross_margin)
+  tables: [fact_orders]
+  unit: INR
+gross_margin_pct:
+  name: Gross margin %
+  description: Gross margin as a percentage of GMV.
+  sql: 100.0 * SUM(fact_orders.gross_margin) / SUM(fact_orders.order_total)
+  tables: [fact_orders]
+  unit: percent
+on_time_pct:
+  name: On-time delivery %
+  description: Share of orders delivered no more than 5 minutes after the promised time.
+  sql: 100.0 * SUM(fact_orders.is_on_time) / COUNT(fact_orders.order_id)
+  tables: [fact_orders]
+  unit: percent
+avg_delivery_minutes:
+  name: Average delivery minutes
+  description: Average actual delivery time.
+  sql: AVG(fact_orders.delivery_minutes)
+  tables: [fact_orders]
+  unit: minutes
+avg_delay_minutes:
+  name: Average delay minutes
+  description: Average of actual minus promised minutes over all orders. Early orders count as negative.
+  sql: AVG(fact_orders.delay_minutes)
+  tables: [fact_orders]
+  unit: minutes
+avg_rating:
+  name: Average rating
+  description: Average customer rating on a 1-5 scale.
+  sql: AVG(fact_orders.rating)
+  tables: [fact_orders]
+  unit: rating
+active_customers:
+  name: Active customers
+  description: Number of distinct customers who ordered in the period.
+  sql: COUNT(DISTINCT fact_orders.customer_id)
+  tables: [fact_orders]
+  unit: count
+new_customers:
+  name: New customers
+  description: Customers who placed their first ever order in the period.
+  sql: COUNT(DISTINCT CASE WHEN fact_orders.is_first_order THEN fact_orders.customer_id END)
+  tables: [fact_orders]
+  unit: count
+returning_customers:
+  name: Returning customers
+  description: Customers who placed a second or later order in the period.
+  sql: COUNT(DISTINCT CASE WHEN fact_orders.customer_order_seq > 1 THEN fact_orders.customer_id END)
+  tables: [fact_orders]
+  unit: count
+repeat_customer_rate:
+  name: Repeat customer rate
+  description: Share of ordering customers who placed a second or later order in the period.
+  sql: 100.0 * COUNT(DISTINCT CASE WHEN fact_orders.customer_order_seq > 1 THEN fact_orders.customer_id END) / COUNT(DISTINCT fact_orders.customer_id)
+  tables: [fact_orders]
+  unit: percent
+marketing_spend:
+  name: Marketing spend
+  description: Total campaign spend in rupees.
+  sql: SUM(fact_marketing.spend)
+  tables: [fact_marketing]
+  unit: INR
+marketing_revenue:
+  name: Campaign revenue
+  description: Revenue attributed to campaigns. Separate from GMV; the two do not reconcile.
+  sql: SUM(fact_marketing.revenue_generated)
+  tables: [fact_marketing]
+  unit: INR
+ctr:
+  name: Click-through rate (CTR)
+  description: Clicks as a percentage of impressions.
+  sql: 100.0 * SUM(fact_marketing.clicks) / SUM(fact_marketing.impressions)
+  tables: [fact_marketing]
+  unit: percent
+conversion_rate:
+  name: Conversion rate
+  description: Conversions as a percentage of clicks.
+  sql: 100.0 * SUM(fact_marketing.conversions) / SUM(fact_marketing.clicks)
+  tables: [fact_marketing]
+  unit: percent
+cost_per_conversion:
+  name: Cost per conversion (CAC)
+  description: Campaign spend divided by conversions, in rupees.
+  sql: SUM(fact_marketing.spend) / SUM(fact_marketing.conversions)
+  tables: [fact_marketing]
+  unit: INR
+roas:
+  name: ROAS (return on ad spend)
+  description: Campaign revenue divided by campaign spend. 2.0 means 2 rupees back per rupee spent.
+  sql: SUM(fact_marketing.revenue_generated) / SUM(fact_marketing.spend)
+  tables: [fact_marketing]
+  unit: ratio
+stock_received:
+  name: Stock received
+  description: Units received into stock.
+  sql: SUM(fact_inventory.stock_received)
+  tables: [fact_inventory]
+  unit: count
+damaged_stock:
+  name: Damaged stock
+  description: Units recorded as damaged.
+  sql: SUM(fact_inventory.damaged_stock)
+  tables: [fact_inventory]
+  unit: count
+damaged_stock_pct:
+  name: Damaged stock %
+  description: Damaged units relative to units received. Only meaningful on totals, not on single days.
+  sql: 100.0 * SUM(fact_inventory.damaged_stock) / SUM(fact_inventory.stock_received)
+  tables: [fact_inventory]
+  unit: percent

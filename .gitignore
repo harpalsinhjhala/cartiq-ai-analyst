@@ -34,3 +34,9 @@ Thumbs.db
 
 # Local tool binaries (winutils for Spark on Windows)
 .tools/
+
+# Personal prep notes: local only
+PROJECT_BRIEF.md
+docs/LEARNING_NOTES.md
+docs/INTERVIEW_GUIDE.md
+.local-backup/

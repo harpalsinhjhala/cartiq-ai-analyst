@@ -1,0 +1,124 @@
+# Business description of every table the agent may query.
+# This file is also the table allow-list: a table that is not here cannot be queried.
+#
+# Column options:
+#   values:     allowed values of a categorical column
+#   sensitive:  identifies a person; may be counted, never listed in bulk
+#   sort_key_for: only for ORDER BY, never a dimension or a measure
+#   hidden:     exists in the data but is not shown to the LLM
+
+fact_orders:
+  description: Customer orders. The main table for sales, delivery and ratings.
+  grain: one row per order (each order contains exactly one product)
+  date_column: order_date
+  joins:
+    - fact_orders.customer_id = dim_customer.customer_id
+    - fact_orders.product_id = dim_product.product_id
+    - fact_orders.order_date = dim_date.date
+  columns:
+    order_id: {type: BIGINT, description: Order id}
+    customer_id: {type: BIGINT, description: Customer id, sensitive: true}
+    product_id: {type: BIGINT, description: Product id}
+    order_date: {type: DATE, description: Order date}
+    order_hour: {type: INTEGER, description: Hour of day 0-23}
+    day_part: {type: VARCHAR, description: Part of day, values: [Late Night, Morning, Afternoon, Evening, Night]}
+    day_part_label: {type: VARCHAR, description: Display label, hidden: true}
+    day_part_sort: {type: INTEGER, description: Order of day_part, sort_key_for: day_part}
+    payment_method: {type: VARCHAR, description: Payment method, values: [Card, Cash, UPI, Wallet]}
+    delivery_status: {type: VARCHAR, description: Delivery outcome, values: [On Time, Slightly Delayed, Significantly Delayed]}
+    delivery_status_sort: {type: INTEGER, description: Order of delivery_status, sort_key_for: delivery_status}
+    is_on_time: {type: INTEGER, description: "1 = delivered at most 5 minutes after the promised time, else 0"}
+    delay_reason: {type: VARCHAR, description: "'Traffic' for every late order, NULL when on time"}
+    promised_minutes: {type: DOUBLE, description: Promised delivery time in minutes}
+    delivery_minutes: {type: DOUBLE, description: Actual delivery time in minutes}
+    delay_minutes: {type: DOUBLE, description: "Actual minus promised minutes; negative = early"}
+    delivery_time_band: {type: VARCHAR, description: Band of delivery_minutes, values: ["<=10 min", 11-15 min, 16-20 min, 21-30 min, 30+ min]}
+    delivery_time_band_label: {type: VARCHAR, description: Display label, hidden: true}
+    delivery_time_band_sort: {type: INTEGER, description: Order of delivery_time_band, sort_key_for: delivery_time_band}
+    distance_km: {type: DOUBLE, description: Delivery distance in km}
+    quantity: {type: INTEGER, description: Units in the order}
+    order_total: {type: DECIMAL, description: Order value in rupees. GMV source of truth}
+    gross_margin: {type: DECIMAL, description: Gross margin in rupees}
+    rating: {type: INTEGER, description: Customer rating 1-5}
+    feedback_category: {type: VARCHAR, description: Topic of the feedback, values: [App Experience, Customer Service, Delivery, Product Quality]}
+    sentiment: {type: VARCHAR, description: Sentiment of the feedback, values: [Negative, Neutral, Positive]}
+    customer_order_seq: {type: INTEGER, description: "1 = the customer's first order, 2 = second, ..."}
+    is_first_order: {type: BOOLEAN, description: True if this is the customer's first ever order}
+
+dim_customer:
+  description: Customers, including the ones who never ordered.
+  grain: one row per customer
+  columns:
+    customer_id: {type: BIGINT, description: Customer id, sensitive: true}
+    city: {type: VARCHAR, description: "Customer city, e.g. Pune, Mumbai (316 cities)"}
+    pincode: {type: VARCHAR, description: Postal code, sensitive: true}
+    pincode_valid: {type: BOOLEAN, description: Pincode is a valid 6-digit code, hidden: true}
+    customer_segment: {type: VARCHAR, description: "CRM label, not based on order activity", values: [New, Regular, Premium, Inactive]}
+    registration_date: {type: DATE, description: Registration date}
+    first_order_date: {type: DATE, description: First order date; NULL if never ordered}
+    has_ordered: {type: BOOLEAN, description: Customer has at least one order}
+    registered_after_first_order: {type: BOOLEAN, description: Known source data issue, hidden: true}
+
+dim_product:
+  description: Product catalogue.
+  grain: one row per product SKU; the same product_name can exist under several brands
+  columns:
+    product_id: {type: BIGINT, description: Product id}
+    product_name: {type: VARCHAR, description: "Product name, e.g. Onions (51 names, 268 SKUs)"}
+    category: {type: VARCHAR, description: Product category, values: [Baby Care, Cold Drinks & Juices, Dairy & Breakfast, Fruits & Vegetables, Grocery & Staples, Household Care, Instant & Frozen Food, Personal Care, Pet Care, Pharmacy, Snacks & Munchies]}
+    brand: {type: VARCHAR, description: Brand}
+    price: {type: DECIMAL, description: Catalogue price in rupees. Never use it to calculate sales}
+    mrp: {type: DECIMAL, description: Maximum retail price in rupees}
+    discount_pct: {type: DECIMAL, description: Discount from MRP in percent}
+    margin_pct: {type: DECIMAL, description: Catalogue margin in percent}
+    shelf_life_days: {type: INTEGER, description: Shelf life in days}
+    min_stock_level: {type: INTEGER, description: Minimum stock level}
+    max_stock_level: {type: INTEGER, description: Maximum stock level}
+
+dim_date:
+  description: Calendar. Join for month, quarter, weekday or weekend analysis.
+  grain: one row per day
+  columns:
+    date: {type: DATE, description: Calendar date}
+    year: {type: INTEGER, description: Year}
+    quarter: {type: INTEGER, description: Quarter 1-4}
+    month: {type: INTEGER, description: Month 1-12}
+    month_name: {type: VARCHAR, description: Month name}
+    year_month: {type: VARCHAR, description: "Month as 'YYYY-MM'"}
+    month_start: {type: DATE, description: First day of the month}
+    week_of_year: {type: INTEGER, description: ISO week}
+    day_name: {type: VARCHAR, description: "Weekday name, e.g. Monday"}
+    day_of_week: {type: INTEGER, description: "1 = Monday ... 7 = Sunday"}
+    is_weekend: {type: BOOLEAN, description: Saturday or Sunday}
+
+fact_inventory:
+  description: Daily stock received and damaged stock per product.
+  grain: one row per product per day with a stock movement
+  date_column: date
+  joins:
+    - fact_inventory.product_id = dim_product.product_id
+    - fact_inventory.date = dim_date.date
+  columns:
+    product_id: {type: BIGINT, description: Product id}
+    date: {type: DATE, description: Date}
+    stock_received: {type: INTEGER, description: Units received}
+    damaged_stock: {type: INTEGER, description: Units damaged}
+    damage_exceeds_received: {type: BOOLEAN, description: Damaged more than received that day (known source issue)}
+
+fact_marketing:
+  description: Daily campaign performance. Cannot be joined to orders or customers.
+  grain: one row per campaign per day
+  date_column: date
+  joins:
+    - fact_marketing.date = dim_date.date
+  columns:
+    campaign_name: {type: VARCHAR, description: Campaign, values: [App Push Notification, Category Promotion, Email Campaign, Festival Offer, Flash Sale, Membership Drive, New User Discount, Referral Program, Weekend Special]}
+    date: {type: DATE, description: Date}
+    campaign_row_id: {type: BIGINT, description: Source row id, hidden: true}
+    channel: {type: VARCHAR, description: Channel used that day, values: [App, Email, SMS, Social Media]}
+    target_audience: {type: VARCHAR, description: Audience targeted that day, values: [All, New Users, Premium, Inactive]}
+    impressions: {type: BIGINT, description: Impressions}
+    clicks: {type: BIGINT, description: Clicks}
+    conversions: {type: BIGINT, description: Conversions}
+    spend: {type: DECIMAL, description: Spend in rupees}
+    revenue_generated: {type: DECIMAL, description: Revenue attributed to the campaign in rupees. Not part of GMV}

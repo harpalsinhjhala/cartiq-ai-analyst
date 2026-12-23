@@ -1,0 +1,36 @@
+# Domain settings. Everything the agent knows about *this* business is in the
+# semantic/ folder, so pointing CartIQ at another domain means replacing these files.
+
+domain:
+  assistant_name: CartIQ
+  name: quick commerce (grocery delivery in minutes), India
+  topics: sales, orders, delivery performance, customers, products, inventory and marketing campaigns
+  currency: INR
+  example_questions:
+    - What was GMV and average order value by category last month?
+    - Show the monthly on-time delivery % trend as a line chart
+    - Which campaigns had ROAS below 1.95 and how much did we spend on them?
+    - Which products have the most damaged stock?
+    - Is on-time delivery worse in the evening?
+    - How is ROAS calculated?
+
+# The data is historical, so relative dates are measured from the last order date.
+as_of:
+  table: fact_orders
+  column: order_date
+
+# {as_of}, {last_month}, {last_month_start}, {last_month_end}, {prev_month},
+# {prev_month_start}, {prev_month_end} are filled in from the data.
+rules:
+  - "'Today' is {as_of}, the last date in the data. Never use CURRENT_DATE or now()."
+  - "'Last month' is the last complete month, {last_month}: {last_month_start} to {last_month_end}. The month before it is {prev_month}: {prev_month_start} to {prev_month_end}."
+  - "'This month' is the month of {as_of}. It is incomplete."
+  - "'Last N days' means the N days ending on {as_of}, inclusive: date > DATE '{as_of}' - INTERVAL N DAY."
+  - "'Last N months' means the last N complete months, ending with {last_month}."
+  - With no period in the question, use all data and no date filter.
+  - Use the metric expressions exactly as given. Percentages are 0-100. Round money and ratios to 2 decimals and percentages to 1 decimal.
+  - "'Most damaged' or 'often damaged' ranks by damaged units, SUM(damaged_stock), unless a rate or % is asked for."
+  - "'Products' means product_name unless brands or SKUs are asked for."
+  - The segment 'Inactive' and the segment 'New' are CRM labels. New vs returning customers comes from is_first_order / customer_order_seq, not from the segment.
+  - Campaign revenue is separate from GMV. Never add or compare them as if they were the same.
+  - Never aggregate two fact tables in one join. Aggregate each in its own CTE first, then join.

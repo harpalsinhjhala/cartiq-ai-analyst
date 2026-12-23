@@ -1,0 +1,36 @@
+# What business users say -> metric id. Matched as whole words, case-insensitive.
+metrics:
+  gmv: [gmv, revenue, sales, turnover, sales value, gross merchandise value]
+  order_count: [orders, order count, number of orders, order volume]
+  aov: [aov, average order value, basket size, basket value, ticket size]
+  units_sold: [units, units sold, quantity sold, volume sold]
+  gross_margin: [margin, gross margin, profit, gross profit]
+  gross_margin_pct: [margin %, margin percentage, margin rate, profitability]
+  on_time_pct: [on time, on-time, otd, punctuality, late, late orders, delayed, sla]
+  avg_delivery_minutes: [delivery time, delivery minutes, delivery speed, how fast]
+  avg_delay_minutes: [delay, average delay, delay minutes]
+  avg_rating: [rating, ratings, stars, satisfaction, csat]
+  active_customers: [active customers, buyers, customers who ordered, unique customers]
+  new_customers: [new customers, first-time customers, acquired customers, new vs returning]
+  returning_customers: [returning customers, repeat customers, new vs returning]
+  repeat_customer_rate: [repeat rate, repeat customer rate, retention, loyalty]
+  marketing_spend: [spend, ad spend, marketing cost, marketing budget, campaign cost]
+  marketing_revenue: [campaign revenue, attributed revenue, marketing revenue]
+  ctr: [ctr, click-through rate, click through rate]
+  conversion_rate: [conversion rate, cvr, conversion]
+  cost_per_conversion: [cac, cpa, cost per conversion, acquisition cost, cost per acquisition]
+  roas: [roas, return on ad spend, marketing roi, campaign roi]
+  stock_received: [stock received, inbound stock, received stock, inventory received]
+  damaged_stock: [damaged, damaged stock, damage, broken, wastage]
+  damaged_stock_pct: [damage rate, damaged %, damaged stock %, damage percentage]
+
+# Phrases that translate to a filter or a table rather than a metric.
+filters:
+  late orders: fact_orders.is_on_time = 0
+  delayed orders: fact_orders.is_on_time = 0
+  on-time orders: fact_orders.is_on_time = 1
+  bad ratings: fact_orders.rating <= 2
+  low ratings: fact_orders.rating <= 2
+  weekend: dim_date.is_weekend
+  weekday: NOT dim_date.is_weekend
+  fresh produce: dim_product.category = 'Fruits & Vegetables'
