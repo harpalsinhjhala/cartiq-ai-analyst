@@ -17,13 +17,14 @@ import json
 import sys
 import tempfile
 from collections import defaultdict
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
 import yaml
 
 from cartiq.agent.service import Answer, CartIQ
-from cartiq.config import PROJECT_ROOT, LLMSettings
+from cartiq.config import PROJECT_ROOT, LLMSettings, llm_settings
 from cartiq.evaluation.compare import results_match
 from cartiq.llm.client import LLMResponse
 from cartiq.observability.request_log import RequestLog
@@ -184,10 +185,8 @@ def main() -> int:
         done = run_questions(cartiq, items, {}, save=lambda _: None)
         return 0 if len(done) == len(items) and all(r["passed"] for r in done.values()) else 1
 
-    cartiq = CartIQ(log=log)
-    if cartiq.settings.fallback_model:
-        print("Unset LLM_FALLBACK_MODEL first: a score must belong to one model.")
-        return 2
+    # No fallback model here: a score must belong to one model.
+    cartiq = CartIQ(log=log, settings=replace(llm_settings(), fallback_model=None))
     raw_path = RESULTS / f"{args.name}.json"
     done = json.loads(raw_path.read_text(encoding="utf-8")) if args.resume else {}
 

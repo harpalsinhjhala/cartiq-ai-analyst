@@ -1,0 +1,458 @@
+{
+ "agg_01": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  ROUND(SUM(order_total), 2) AS total_gmv\nFROM fact_orders\nLIMIT 1000"
+  ],
+  "answer": "Total gmv: 11,009,308.50.",
+  "retries": 0,
+  "latency_ms": 1498,
+  "tokens": 2607
+ },
+ "agg_02": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  COUNT(order_id) AS total_orders\nFROM fact_orders\nLIMIT 1000"
+  ],
+  "answer": "Total orders: 5,000.",
+  "retries": 0,
+  "latency_ms": 802,
+  "tokens": 2597
+ },
+ "agg_03": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  ROUND(SUM(fact_orders.order_total) / COUNT(fact_orders.order_id), 2) AS average_order_value\nFROM fact_orders\nLIMIT 1000"
+  ],
+  "answer": "Average order value: 2,201.86.",
+  "retries": 0,
+  "latency_ms": 9357,
+  "tokens": 2597
+ },
+ "agg_04": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH agg AS (\n  SELECT\n    SUM(gross_margin) AS total_gross_margin,\n    SUM(order_total) AS total_gmv\n  FROM fact_orders\n)\nSELECT\n  ROUND(100.0 * total_gross_margin / total_gmv, 1) AS gross_margin_pct\nFROM agg\nLIMIT 1000"
+  ],
+  "answer": "Gross margin %: 27.60.",
+  "retries": 0,
+  "latency_ms": 20501,
+  "tokens": 2681
+ },
+ "agg_05": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH agg AS (\n  SELECT\n    SUM(revenue_generated) AS total_rev,\n    SUM(spend) AS total_spend\n  FROM fact_marketing\n)\nSELECT\n  ROUND(total_rev / NULLIF(total_spend, 0), 2) AS roas\nFROM agg\nLIMIT 1000"
+  ],
+  "answer": "ROAS: 1.97.",
+  "retries": 0,
+  "latency_ms": 6457,
+  "tokens": 2708
+ },
+ "agg_06": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH orders AS (\n  SELECT\n    customer_id,\n    customer_order_seq\n  FROM fact_orders\n)\nSELECT\n  100.0 * COUNT(DISTINCT CASE WHEN customer_order_seq > 1 THEN customer_id END) / COUNT(DISTINCT customer_id) AS repeat_customer_rate\nFROM orders\nLIMIT 1000"
+  ],
+  "answer": "Repeat customer rate: 68.69.",
+  "retries": 0,
+  "latency_ms": 19557,
+  "tokens": 2696
+ },
+ "flt_01": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH last_month AS (\n  SELECT\n    SUM(order_total) AS gmv\n  FROM fact_orders\n  JOIN dim_date\n    ON fact_orders.order_date = dim_date.date\n  WHERE\n    dim_date.date BETWEEN CAST('2024-10-01' AS DATE) AND CAST('2024-10-31' AS DATE)\n)\nSELECT\n  gmv\nFROM last_month\nLIMIT 1000"
+  ],
+  "answer": "GMV: 537,702.94.",
+  "retries": 0,
+  "latency_ms": 7518,
+  "tokens": 2683
+ },
+ "flt_02": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH upi_orders AS (\n  SELECT\n    COUNT(order_id) AS upi_order_count\n  FROM fact_orders\n  JOIN dim_date\n    ON fact_orders.order_date = dim_date.date\n  WHERE\n    fact_orders.payment_method = 'UPI'\n    AND dim_date.date BETWEEN CAST('2024-09-01' AS DATE) AND CAST('2024-09-30' AS DATE)\n)\nSELECT\n  upi_order_count AS upi_orders_september_2024\nFROM upi_orders\nLIMIT 1000"
+  ],
+  "answer": "Upi orders september 2024: 56.",
+  "retries": 0,
+  "latency_ms": 19481,
+  "tokens": 2715
+ },
+ "flt_03": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  COUNT(order_id) AS significantly_delayed_orders\nFROM fact_orders\nWHERE\n  delivery_status = 'Significantly Delayed'\nLIMIT 1000"
+  ],
+  "answer": "Significantly delayed orders: 493.",
+  "retries": 0,
+  "latency_ms": 20524,
+  "tokens": 2668
+ },
+ "flt_04": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH orders_cte AS (\n  SELECT\n    day_part,\n    is_on_time\n  FROM fact_orders\n)\nSELECT\n  day_part AS day_part,\n  ROUND(100.0 * SUM(is_on_time) / COUNT(*), 1) AS on_time_delivery_pct\nFROM orders_cte\nWHERE\n  day_part = 'Evening'\nGROUP BY\n  day_part\nLIMIT 1000"
+  ],
+  "answer": "Day part: Evening, On time delivery %: 70.30.",
+  "retries": 0,
+  "latency_ms": 20638,
+  "tokens": 2758
+ },
+ "flt_05": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  COUNT(*) AS never_ordered\nFROM dim_customer\nWHERE\n  has_ordered = FALSE\nLIMIT 1000"
+  ],
+  "answer": "Never ordered: 328.",
+  "retries": 0,
+  "latency_ms": 20373,
+  "tokens": 2721
+ },
+ "flt_06": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH email_spend AS (\n  SELECT\n    SUM(fact_marketing.spend) AS email_spend\n  FROM fact_marketing\n  JOIN dim_date\n    ON fact_marketing.date = dim_date.date\n  WHERE\n    fact_marketing.channel = 'Email' AND dim_date.year = 2024\n)\nSELECT\n  email_spend\nFROM email_spend\nLIMIT 1000"
+  ],
+  "answer": "Email spend: 2,120,173.99.",
+  "retries": 0,
+  "latency_ms": 7421,
+  "tokens": 2768
+ },
+ "join_01": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH orders_oct AS (\n  SELECT\n    p.category,\n    SUM(f.order_total) AS gmv,\n    COUNT(f.order_id) AS order_cnt\n  FROM fact_orders AS f\n  JOIN dim_product AS p\n    ON f.product_id = p.product_id\n  JOIN dim_date AS d\n    ON f.order_date = d.date\n  WHERE\n    d.date BETWEEN CAST('2024-10-01' AS DATE) AND CAST('2024-10-31' AS DATE)\n  GROUP BY\n    p.category\n)\nSELECT\n  category,\n  ROUND(gmv, 2) AS gmv,\n  ROUND(gmv / order_cnt, 2) AS aov\nFROM orders_oct\nORDER BY\n  gmv DESC\nLIMIT 1000"
+  ],
+  "answer": "The query returned 11 rows. The first one is Category: Snacks & Munchies, GMV: 70,194.51, Aov: 2,420.50. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 21331,
+  "tokens": 2768
+ },
+ "join_02": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH ratings AS (\n  SELECT\n    d.customer_segment,\n    AVG(f.rating) AS avg_rating\n  FROM fact_orders AS f\n  JOIN dim_customer AS d\n    ON f.customer_id = d.customer_id\n  GROUP BY\n    d.customer_segment\n)\nSELECT\n  customer_segment AS segment,\n  ROUND(avg_rating, 1) AS avg_rating\nFROM ratings\nORDER BY\n  avg_rating DESC\nLIMIT 1000"
+  ],
+  "answer": "The query returned 4 rows. The first one is Segment: Regular, Avg rating: 3.40. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 5806,
+  "tokens": 2715
+ },
+ "join_03": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH orders_with_city AS (\n  SELECT\n    fo.order_id\n  FROM fact_orders AS fo\n  JOIN dim_customer AS dc\n    ON fo.customer_id = dc.customer_id\n  WHERE\n    dc.city = 'Mumbai'\n)\nSELECT\n  COUNT(*) AS orders_from_mumbai\nFROM orders_with_city\nLIMIT 1000"
+  ],
+  "answer": "Orders from mumbai: 16.",
+  "retries": 0,
+  "latency_ms": 20572,
+  "tokens": 2761
+ },
+ "join_04": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH base AS (\n  SELECT\n    dim_date.is_weekend AS is_weekend,\n    SUM(fact_orders.order_total) AS gmv\n  FROM fact_orders\n  JOIN dim_date\n    ON fact_orders.order_date = dim_date.date\n  GROUP BY\n    dim_date.is_weekend\n)\nSELECT\n  CASE WHEN is_weekend THEN 'Weekend' ELSE 'Weekday' END AS day_type,\n  ROUND(gmv, 2) AS gmv\nFROM base\nORDER BY\n  is_weekend\nLIMIT 1000"
+  ],
+  "answer": "The query returned 2 rows. The first one is Day type: Weekday, GMV: 7,789,144.58. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 6806,
+  "tokens": 2783
+ },
+ "join_05": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH inv AS (\n  SELECT\n    p.category,\n    SUM(f.stock_received) AS total_received,\n    SUM(f.damaged_stock) AS total_damaged\n  FROM fact_inventory AS f\n  JOIN dim_product AS p\n    ON f.product_id = p.product_id\n  GROUP BY\n    p.category\n)\nSELECT\n  category,\n  ROUND(100.0 * total_damaged / NULLIF(total_received, 0), 1) AS damaged_stock_pct\nFROM inv\nORDER BY\n  damaged_stock_pct DESC\nLIMIT 1000"
+  ],
+  "answer": "The query returned 11 rows. The first one is Category: Household Care, Damaged stock %: 68.20. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 7572,
+  "tokens": 2726
+ },
+ "join_06": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH orders_cte AS (\n  SELECT\n    f.quantity,\n    d.customer_segment,\n    p.category\n  FROM fact_orders AS f\n  JOIN dim_customer AS d\n    ON f.customer_id = d.customer_id\n  JOIN dim_product AS p\n    ON f.product_id = p.product_id\n)\nSELECT\n  SUM(quantity) AS units_sold\nFROM orders_cte\nWHERE\n  category = 'Pharmacy' AND customer_segment = 'Premium'\nLIMIT 1000"
+  ],
+  "answer": "Units sold: 243.00.",
+  "retries": 0,
+  "latency_ms": 19466,
+  "tokens": 2739
+ },
+ "join_07": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH inv AS (\n  SELECT\n    i.product_id,\n    i.date,\n    i.stock_received\n  FROM fact_inventory AS i\n  JOIN dim_product AS p\n    ON i.product_id = p.product_id\n  JOIN dim_date AS d\n    ON i.date = d.date\n  WHERE\n    p.category = 'Baby Care' AND d.quarter = 2 AND d.year = 2024\n)\nSELECT\n  SUM(stock_received) AS units_received\nFROM inv\nLIMIT 1000"
+  ],
+  "answer": "Units received: 1,552.00.",
+  "retries": 0,
+  "latency_ms": 7840,
+  "tokens": 2773
+ },
+ "time_01": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH monthly AS (\n  SELECT\n    d.year_month,\n    100.0 * SUM(f.is_on_time) / COUNT(f.order_id) AS on_time_pct\n  FROM fact_orders AS f\n  JOIN dim_date AS d\n    ON f.order_date = d.date\n  WHERE\n    d.year = 2024\n  GROUP BY\n    d.year_month\n  ORDER BY\n    d.year_month\n)\nSELECT\n  year_month AS month,\n  ROUND(on_time_pct, 1) AS on_time_pct\nFROM monthly\nLIMIT 1000"
+  ],
+  "answer": "The query returned 11 rows. The first one is Month: 2024-01, On time %: 70.70. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 8697,
+  "tokens": 2811
+ },
+ "time_02": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH orders_2024 AS (\n  SELECT\n    order_date\n  FROM fact_orders\n  JOIN dim_date\n    ON fact_orders.order_date = dim_date.date\n  WHERE\n    dim_date.year = 2024\n)\nSELECT\n  dim_date.quarter AS quarter,\n  COUNT(fact_orders.order_id) AS order_count\nFROM fact_orders\nJOIN dim_date\n  ON fact_orders.order_date = dim_date.date\nWHERE\n  dim_date.year = 2024\nGROUP BY\n  dim_date.quarter\nORDER BY\n  dim_date.quarter\nLIMIT 1000"
+  ],
+  "answer": "The query returned 4 rows. The first one is Quarter: 1, Order count: 773. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 19189,
+  "tokens": 2738
+ },
+ "time_03": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH last7 AS (\n  SELECT\n    SUM(order_total) AS gmv\n  FROM fact_orders\n  JOIN dim_date\n    ON fact_orders.order_date = dim_date.date\n  WHERE\n    dim_date.date > CAST('2024-11-04' AS DATE) - INTERVAL '7' DAY\n)\nSELECT\n  gmv\nFROM last7\nLIMIT 1000"
+  ],
+  "answer": "GMV: 128,906.62.",
+  "retries": 0,
+  "latency_ms": 7153,
+  "tokens": 2688
+ },
+ "time_04": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH monthly_gmv AS (\n  SELECT\n    dim_date.year_month,\n    SUM(fact_orders.order_total) AS gmv\n  FROM fact_orders\n  JOIN dim_date\n    ON fact_orders.order_date = dim_date.date\n  WHERE\n    dim_date.date >= CAST('2024-05-01' AS DATE)\n    AND dim_date.date <= CAST('2024-10-31' AS DATE)\n  GROUP BY\n    dim_date.year_month\n)\nSELECT\n  year_month,\n  ROUND(gmv, 2) AS gmv\nFROM monthly_gmv\nORDER BY\n  year_month\nLIMIT 1000"
+  ],
+  "answer": "The query returned 6 rows. The first one is Year month: 2024-05, GMV: 574,163.61. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 7635,
+  "tokens": 2775
+ },
+ "time_05": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH monthly_spend AS (\n  SELECT\n    DATE_TRUNC('MONTH', date) AS month_start,\n    SUM(spend) AS total_spend\n  FROM fact_marketing\n  WHERE\n    date >= CAST('2023-01-01' AS DATE) AND date <= CAST('2023-12-31' AS DATE)\n  GROUP BY\n    1\n)\nSELECT\n  CAST(month_start AS TEXT) AS month,\n  ROUND(total_spend, 2) AS marketing_spend\nFROM monthly_spend\nORDER BY\n  month_start\nLIMIT 1000"
+  ],
+  "answer": "The query returned 10 rows. The first one is Month: 2023-03-01 00:00:00, Marketing spend: 411,333.31. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 20418,
+  "tokens": 2798
+ },
+ "rank_01": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH damaged AS (\n  SELECT\n    p.product_name,\n    SUM(fi.damaged_stock) AS damaged_units\n  FROM fact_inventory AS fi\n  JOIN dim_product AS p\n    ON fi.product_id = p.product_id\n  GROUP BY\n    p.product_name\n)\nSELECT\n  product_name AS product,\n  damaged_units AS damaged_stock\nFROM damaged\nORDER BY\n  damaged_units DESC\nLIMIT 5"
+  ],
+  "answer": "The query returned 5 rows. The first one is Product: Pet Treats, Damaged stock: 3,494.00. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 7156,
+  "tokens": 2714
+ },
+ "rank_02": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH campaign_totals AS (\n  SELECT\n    campaign_name,\n    SUM(revenue_generated) AS total_revenue,\n    SUM(spend) AS total_spend\n  FROM fact_marketing\n  GROUP BY\n    campaign_name\n)\nSELECT\n  campaign_name,\n  ROUND(total_revenue / total_spend, 2) AS roas\nFROM campaign_totals\nWHERE\n  total_revenue / total_spend < 1.95\nORDER BY\n  roas ASC\nLIMIT 1000"
+  ],
+  "answer": "The query returned 2 rows. The first one is Campaign name: Category Promotion, ROAS: 1.94. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 7515,
+  "tokens": 2753
+ },
+ "rank_03": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH category_gmv AS (\n  SELECT\n    d.category AS category,\n    SUM(f.order_total) AS gmv\n  FROM fact_orders AS f\n  JOIN dim_product AS d\n    ON f.product_id = d.product_id\n  GROUP BY\n    d.category\n)\nSELECT\n  category,\n  ROUND(gmv, 2) AS gmv\nFROM category_gmv\nORDER BY\n  gmv DESC\nLIMIT 3"
+  ],
+  "answer": "The query returned 3 rows. The first one is Category: Dairy & Breakfast, GMV: 1,244,368.69. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 20138,
+  "tokens": 2685
+ },
+ "rank_04": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH agg AS (\n  SELECT\n    channel,\n    100.0 * SUM(conversions) / SUM(clicks) AS conversion_rate\n  FROM fact_marketing\n  GROUP BY\n    channel\n)\nSELECT\n  channel,\n  ROUND(conversion_rate, 1) AS conversion_rate\nFROM agg\nORDER BY\n  conversion_rate DESC\nLIMIT 1"
+  ],
+  "answer": "Channel: App, Conversion rate: 10.20.",
+  "retries": 0,
+  "latency_ms": 6055,
+  "tokens": 2720
+ },
+ "rank_05": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH city_orders AS (\n  SELECT\n    c.city,\n    COUNT(f.order_id) AS order_count\n  FROM fact_orders AS f\n  JOIN dim_customer AS c\n    ON f.customer_id = c.customer_id\n  GROUP BY\n    c.city\n)\nSELECT\n  city,\n  order_count\nFROM city_orders\nORDER BY\n  order_count DESC\nLIMIT 5"
+  ],
+  "answer": "The query returned 5 rows. The first one is City: Orai, Order count: 44. See the table for the rest.",
+  "retries": 1,
+  "latency_ms": 8120,
+  "tokens": 4290
+ },
+ "rank_06": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH ratings AS (\n  SELECT\n    d.day_name AS weekday,\n    AVG(f.rating) AS avg_rating\n  FROM fact_orders AS f\n  JOIN dim_date AS d\n    ON f.order_date = d.date\n  GROUP BY\n    d.day_name\n)\nSELECT\n  weekday,\n  ROUND(avg_rating, 2) AS avg_rating\nFROM ratings\nORDER BY\n  avg_rating ASC\nLIMIT 1"
+  ],
+  "answer": "Weekday: Sunday, Avg rating: 3.32.",
+  "retries": 0,
+  "latency_ms": 14413,
+  "tokens": 2707
+ },
+ "multi_01": {
+  "passed": false,
+  "reason": "result differs from the expected rows",
+  "sql": [
+   "WITH gmv_month AS (\n  SELECT\n    DATE_TRUNC('MONTH', d.date) AS month_start,\n    SUM(f.order_total) AS gmv\n  FROM fact_orders AS f\n  JOIN dim_date AS d\n    ON f.order_date = d.date\n  WHERE\n    d.date BETWEEN CAST('2024-09-01' AS DATE) AND CAST('2024-10-31' AS DATE)\n  GROUP BY\n    DATE_TRUNC('MONTH', d.date)\n)\nSELECT\n  month_start,\n  gmv,\n  ROUND(\n    (\n      gmv - LAG(gmv) OVER (ORDER BY month_start)\n    ) / NULLIF(LAG(gmv) OVER (ORDER BY month_start), 0) * 100,\n    2\n  ) AS pct_change\nFROM gmv_month\nORDER BY\n  month_start\nLIMIT 1000"
+  ],
+  "answer": "The query returned 2 rows. The first one is Month start: 2024-09-01, GMV: 518,695.03, Pct change: nan. See the table for the rest.",
+  "retries": 1,
+  "latency_ms": 6979,
+  "tokens": 4537
+ },
+ "multi_02": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH total AS (\n  SELECT\n    SUM(order_total) AS total_gmv\n  FROM fact_orders\n), cat AS (\n  SELECT\n    SUM(order_total) AS cat_gmv\n  FROM fact_orders\n  JOIN dim_product\n    ON fact_orders.product_id = dim_product.product_id\n  WHERE\n    dim_product.category = 'Dairy & Breakfast'\n)\nSELECT\n  ROUND(cat.cat_gmv / total.total_gmv * 100, 1) AS dairy_breakfast_gmv_pct\nFROM total, cat\nLIMIT 1000"
+  ],
+  "answer": "Dairy breakfast gmv %: 11.30.",
+  "retries": 0,
+  "latency_ms": 10067,
+  "tokens": 2701
+ },
+ "multi_03": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH order_counts AS (\n  SELECT\n    customer_id,\n    COUNT(*) AS order_cnt\n  FROM fact_orders\n  GROUP BY\n    customer_id\n)\nSELECT\n  COUNT(*) AS customers_with_more_than_5_orders\nFROM order_counts\nWHERE\n  order_cnt > 5\nLIMIT 1000"
+  ],
+  "answer": "Customers with more than 5 orders: 39.",
+  "retries": 0,
+  "latency_ms": 3009,
+  "tokens": 2717
+ },
+ "multi_04": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH gmv_cte AS (\n  SELECT\n    d.month_name,\n    SUM(f.order_total) AS gmv\n  FROM fact_orders AS f\n  JOIN dim_date AS d\n    ON f.order_date = d.date\n  WHERE\n    d.year = 2024 AND d.month BETWEEN 7 AND 9\n  GROUP BY\n    d.month_name\n), spend_cte AS (\n  SELECT\n    d.month_name,\n    SUM(m.spend) AS marketing_spend\n  FROM fact_marketing AS m\n  JOIN dim_date AS d\n    ON m.date = d.date\n  WHERE\n    d.year = 2024 AND d.month BETWEEN 7 AND 9\n  GROUP BY\n    d.month_name\n)\nSELECT\n  g.month_name,\n  ROUND(g.gmv, 2) AS gmv,\n  ROUND(s.marketing_spend, 2) AS marketing_spend\nFROM gmv_cte AS g\nJOIN spend_cte AS s\n  ON g.month_name = s.month_name\nORDER BY\n  g.month_name\nLIMIT 1000"
+  ],
+  "answer": "The query returned 3 rows. The first one is Month name: August, GMV: 546,194.57, Marketing spend: 813,535.04. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 7526,
+  "tokens": 2905
+ },
+ "multi_05": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH sales AS (\n  SELECT\n    p.category,\n    SUM(f.quantity) AS units_sold\n  FROM fact_orders AS f\n  JOIN dim_product AS p\n    ON f.product_id = p.product_id\n  JOIN dim_date AS d\n    ON f.order_date = d.date\n  WHERE\n    d.date BETWEEN CAST('2024-10-01' AS DATE) AND CAST('2024-10-31' AS DATE)\n  GROUP BY\n    p.category\n), dmg AS (\n  SELECT\n    p.category,\n    SUM(fi.damaged_stock) AS damaged_units\n  FROM fact_inventory AS fi\n  JOIN dim_product AS p\n    ON fi.product_id = p.product_id\n  JOIN dim_date AS d\n    ON fi.date = d.date\n  WHERE\n    d.date BETWEEN CAST('2024-10-01' AS DATE) AND CAST('2024-10-31' AS DATE)\n  GROUP BY\n    p.category\n)\nSELECT\n  s.category,\n  s.units_sold,\n  COALESCE(d.damaged_units, 0) AS damaged_units\nFROM sales AS s\nLEFT JOIN dmg AS d\n  ON s.category = d.category\nORDER BY\n  s.category\nLIMIT 1000"
+  ],
+  "answer": "The query returned 11 rows. The first one is Category: Baby Care, Units sold: 28.00, Damaged units: 260.00. See the table for the rest.",
+  "retries": 1,
+  "latency_ms": 22991,
+  "tokens": 4835
+ },
+ "fol_01": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH orders_oct AS (\n  SELECT\n    p.category,\n    SUM(f.order_total) AS gmv,\n    COUNT(f.order_id) AS order_cnt\n  FROM fact_orders AS f\n  JOIN dim_product AS p\n    ON f.product_id = p.product_id\n  JOIN dim_date AS d\n    ON f.order_date = d.date\n  WHERE\n    d.date BETWEEN CAST('2024-10-01' AS DATE) AND CAST('2024-10-31' AS DATE)\n    AND p.category = 'Pet Care'\n  GROUP BY\n    p.category\n)\nSELECT\n  category,\n  ROUND(gmv, 2) AS gmv,\n  ROUND(gmv / order_cnt, 2) AS aov\nFROM orders_oct\nLIMIT 1000"
+  ],
+  "answer": "Category: Pet Care, GMV: 48,006.32, Aov: 2,087.23.",
+  "retries": 0,
+  "latency_ms": 23199,
+  "tokens": 2927
+ },
+ "fol_02": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH orders_cte AS (\n  SELECT\n    day_part,\n    is_on_time\n  FROM fact_orders\n)\nSELECT\n  day_part AS day_part,\n  ROUND(100.0 * SUM(is_on_time) / COUNT(*), 1) AS on_time_delivery_pct\nFROM orders_cte\nWHERE\n  day_part = 'Morning'\nGROUP BY\n  day_part\nLIMIT 1000"
+  ],
+  "answer": "Day part: Morning, On time delivery %: 69.20.",
+  "retries": 0,
+  "latency_ms": 8057,
+  "tokens": 2851
+ },
+ "fol_03": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH september AS (\n  SELECT\n    SUM(order_total) AS gmv\n  FROM fact_orders\n  JOIN dim_date\n    ON fact_orders.order_date = dim_date.date\n  WHERE\n    dim_date.date BETWEEN CAST('2024-09-01' AS DATE) AND CAST('2024-09-30' AS DATE)\n)\nSELECT\n  gmv\nFROM september\nLIMIT 1"
+  ],
+  "answer": "GMV: 518,695.03.",
+  "retries": 0,
+  "latency_ms": 7334,
+  "tokens": 2817
+ },
+ "fol_04": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH category_gmv AS (\n  SELECT\n    d.category AS category,\n    SUM(f.order_total) AS gmv\n  FROM fact_orders AS f\n  JOIN dim_product AS d\n    ON f.product_id = d.product_id\n  GROUP BY\n    d.category\n)\nSELECT\n  category,\n  ROUND(gmv, 2) AS gmv\nFROM category_gmv\nORDER BY\n  gmv ASC\nLIMIT 3"
+  ],
+  "answer": "The query returned 3 rows. The first one is Category: Baby Care, GMV: 741,055.06. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 8099,
+  "tokens": 2789
+ },
+ "def_01": {
+  "passed": true,
+  "reason": "",
+  "sql": [],
+  "answer": "ROAS (return on ad spend) is calculated by dividing the campaign revenue by the campaign spend. The formula is: SUM(fact_marketing.revenue_generated) / SUM(fact_marketing.spend).",
+  "retries": 0,
+  "latency_ms": 3001,
+  "tokens": 2682
+ },
+ "def_02": {
+  "passed": true,
+  "reason": "",
+  "sql": [],
+  "answer": "An order counts as on time when it arrives no more than 5 minutes after the promised time. This 5‑minute grace window is built into the source data; orders arriving 4 minutes late are still considered on time.",
+  "retries": 0,
+  "latency_ms": 6063,
+  "tokens": 2665
+ },
+ "def_03": {
+  "passed": true,
+  "reason": "",
+  "sql": [],
+  "answer": "A new customer is one who places their first ever order in the period, while a returning customer is one who places a second or later order in the same period. The same customer can be both new and returning if they place multiple orders within the period.",
+  "retries": 0,
+  "latency_ms": 6052,
+  "tokens": 2668
+ }
+}

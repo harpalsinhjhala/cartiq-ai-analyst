@@ -83,7 +83,7 @@ class LLMSettings:
 
 DEFAULT_MODELS = {
     "anthropic": "claude-sonnet-5-6",
-    "groq": "openai/gpt-oss-120b",
+    "groq": "openai/gpt-oss-20b",
     "openai": "",
     "azure_openai": "",
 }

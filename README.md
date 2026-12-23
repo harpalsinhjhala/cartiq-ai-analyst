@@ -6,7 +6,26 @@ Ask a business question in plain English. Get the answer, a chart, the data and 
 
 **The problem:** managers wait for analysts to answer simple questions, and a plain chatbot gives confident wrong numbers. CartIQ calculates every metric from one agreed definition, runs only read-only SQL, and checks the numbers it writes against the query result.
 
+![CartIQ answering a question with a chart](docs/images/chat.jpg)
+
+## Measured results
+
 <!-- RESULTS -->
+**41 of 42 answers correct (97.6%)** with `gpt-oss-20b`, a small open model on a free tier. Each question's result rows are compared with those of a hand-written query.
+
+| Category | Correct |
+|---|---|
+| Simple totals | 6/6 |
+| Filters | 6/6 |
+| Joins | 7/7 |
+| Time trends | 5/5 |
+| Rankings | 6/6 |
+| Multi-step | 4/5 |
+| Follow-ups | 4/4 |
+| Definitions | 3/3 |
+
+Nine of the 51 questions, including the eight adversarial ones, are still to be scored on this version (daily API limit). An earlier version with a larger model passed all eight. I wrote both the questions and the fixes, so expect less on unseen questions. Baseline, failures and caveats: [docs/EVALUATION.md](docs/EVALUATION.md).
+<!-- /RESULTS -->
 
 ## How it works
 
@@ -29,7 +48,7 @@ flowchart LR
 
 ## Quick start
 
-Needs Python 3.10+ and an LLM key ([Groq](https://console.groq.com) has a free tier). No Spark or Java: the prepared tables are included.
+Needs Python 3.10+ and an LLM key ([Groq](https://console.groq.com) has a free tier, enough for about 50 questions a day per model). No Spark or Java: the prepared tables are included.
 
 ```powershell
 git clone https://github.com/harpalsinhjhala/cartiq-ai-analyst; cd cartiq-ai-analyst
@@ -75,7 +94,7 @@ Needs Java 17. On Windows also put `winutils.exe` and `hadoop.dll` (Hadoop 3.3.x
 - The dataset is synthetic (5,000 orders, March 2023 to November 2024). Differences between groups are mostly noise.
 - The number check covers figures, not wording. The model can still write "highest" about the second highest, so the table is always shown.
 - No login or per-user limits; conversation memory is lost on restart.
-- Evaluated only with Groq's `gpt-oss-120b`. The other providers are implemented but not tested.
+- Evaluated only with Groq's `gpt-oss` models. The other providers are implemented but not tested.
 - The [Databricks notebooks](databricks/) and the [Azure guide](docs/DEPLOYMENT.md) have not been run in the cloud.
 
 **Next:** a held-out question set written by someone else, authentication with row-level security, and a second dataset to test the domain-agnostic design.

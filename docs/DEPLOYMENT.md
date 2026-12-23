@@ -28,7 +28,7 @@ az containerapp create -g $RG -n cartiq-api --environment $ENV \
   --ingress internal --target-port 8000 --min-replicas 1 --max-replicas 1 \
   --cpu 1 --memory 2Gi \
   --secrets llm-key=<your-key> \
-  --env-vars LLM_PROVIDER=groq LLM_MODEL=openai/gpt-oss-120b GROQ_API_KEY=secretref:llm-key
+  --env-vars LLM_PROVIDER=groq LLM_MODEL=openai/gpt-oss-20b GROQ_API_KEY=secretref:llm-key
 
 API=$(az containerapp show -g $RG -n cartiq-api --query properties.configuration.ingress.fqdn -o tsv)
 
