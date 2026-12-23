@@ -24,6 +24,7 @@ dependencies = [
     "plotly>=6",
     # Phase 4: vector store
     "chromadb>=1,<2",
+    "tokenizers<1",  # chromadb 1.5 does not work with tokenizers 1.0
     # Phase 6: API and UI
     "fastapi>=0.115",
     "uvicorn>=0.30",

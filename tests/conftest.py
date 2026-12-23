@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import importlib.util
 from datetime import datetime
 
 import pytest
+
+if importlib.util.find_spec("pyspark") is None:
+    # PySpark is optional; these files need it.
+    collect_ignore = ["test_dq.py", "test_gold.py", "test_silver.py"]
 
 
 @pytest.fixture(scope="session")

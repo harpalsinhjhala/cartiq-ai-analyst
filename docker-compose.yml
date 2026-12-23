@@ -14,6 +14,7 @@ services:
 
   ui:
     image: cartiq
+    pull_policy: never   # built by the api service
     command: streamlit run src/cartiq/ui/app.py --server.address 0.0.0.0 --server.headless true
     environment:
       CARTIQ_API_URL: http://api:8000   # the UI container never sees the LLM key
