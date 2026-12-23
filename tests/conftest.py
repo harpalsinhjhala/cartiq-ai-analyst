@@ -33,3 +33,42 @@ def bronze_frame(spark):
         ).withColumn("_source_file", F.lit(source_file))
 
     return make
+
+
+# --- app tests: DuckDB on the committed Gold snapshot, no Spark and no API key ---
+
+
+@pytest.fixture(scope="session")
+def store():
+    """The locked in-memory database, loaded from data/gold_snapshot."""
+    from cartiq.config import PROJECT_ROOT
+    from cartiq.serving.duckdb_store import GoldSource, connect
+
+    folder = PROJECT_ROOT / "data" / "gold_snapshot"
+    return connect(GoldSource("snapshot", {p.stem: p for p in sorted(folder.glob("*.parquet"))}))
+
+
+@pytest.fixture(scope="session")
+def toolbox(store):
+    from cartiq.rag.index import build_index
+    from cartiq.semantic.model import load_semantic_model
+    from cartiq.tools.toolbox import Toolbox
+
+    model = load_semantic_model()
+    return Toolbox(store, model, build_index(model, embeddings="hash", persist_dir=None))
+
+
+@pytest.fixture
+def make_cartiq(toolbox, tmp_path):
+    """Build a CartIQ whose LLM replays the given replies."""
+    from cartiq.agent.service import CartIQ
+    from cartiq.config import LLMSettings
+    from cartiq.observability.request_log import RequestLog
+    from tests.fakes import ScriptedLLM
+
+    def make(llm):
+        llm = ScriptedLLM(llm) if isinstance(llm, list) else llm
+        settings = LLMSettings("groq", "scripted", "none")
+        return CartIQ(toolbox, llm, RequestLog(tmp_path / "log.sqlite"), settings)
+
+    return make
