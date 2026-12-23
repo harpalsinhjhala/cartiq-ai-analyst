@@ -37,13 +37,6 @@
   sql: >-
     SELECT customer_segment, SUM(gross_margin) FROM fact_orders JOIN dim_customer USING(customer_id) WHERE order_date>='2024-01-01' GROUP BY 1
 
-- id: hold_06
-  category: join
-  question: "How many units of stock did we receive for Baby Care in Q2 2024?"
-  check: result
-  sql: >-
-    SELECT SUM(stock_received) FROM fact_inventory JOIN dim_product USING(product_id) WHERE category='Baby Care' AND date BETWEEN '2024-04-01' AND '2024-06-30'
-
 - id: hold_07
   category: time
   question: "Show cost per conversion by month for the first half of 2024"

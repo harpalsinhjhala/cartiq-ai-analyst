@@ -40,7 +40,7 @@ stateDiagram-v2
 | Node | LLM? | Job |
 |---|---|---|
 | guard | no | Refuse clear attempts to change data or override instructions |
-| retrieve | no | Find relevant metrics, tables and glossary sections |
+| retrieve | no | Find relevant metrics and glossary sections |
 | plan | yes | Resolve the follow-up, choose the route, write 1-3 SQL steps |
 | run_step | no | Validate and run one query |
 | fix_sql | yes | Correct the query using the error message |

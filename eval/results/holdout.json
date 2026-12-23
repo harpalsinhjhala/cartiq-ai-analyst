@@ -1,0 +1,130 @@
+{
+ "hold_01": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  100.0 * SUM(clicks) / SUM(impressions) AS ctr\nFROM fact_marketing\nLIMIT 1000"
+  ],
+  "answer": "Ctr: 10.09.",
+  "retries": 0,
+  "latency_ms": 1274,
+  "tokens": 1702
+ },
+ "hold_02": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  AVG(fact_orders.delivery_minutes) AS average_delivery_minutes\nFROM fact_orders\nLIMIT 1000"
+  ],
+  "answer": "Average delivery minutes: 19.43.",
+  "retries": 0,
+  "latency_ms": 569,
+  "tokens": 2653
+ },
+ "hold_03": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  COUNT(fact_orders.order_id) AS order_count\nFROM fact_orders\nJOIN dim_date\n  ON fact_orders.order_date = dim_date.date\nWHERE\n  dim_date.year = 2024 AND dim_date.month = 8 AND fact_orders.rating IN (1, 2)\nLIMIT 1000"
+  ],
+  "answer": "Order count: 61.",
+  "retries": 0,
+  "latency_ms": 651,
+  "tokens": 2432
+ },
+ "hold_04": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  COUNT(DISTINCT CASE WHEN fact_orders.is_first_order THEN fact_orders.customer_id END) AS new_customers\nFROM fact_orders\nJOIN dim_date\n  ON fact_orders.order_date = dim_date.date\nWHERE\n  dim_date.date BETWEEN CAST('2024-10-01' AS DATE) AND CAST('2024-10-31' AS DATE)\nLIMIT 1000"
+  ],
+  "answer": "New customers: 29.",
+  "retries": 0,
+  "latency_ms": 11364,
+  "tokens": 2428
+ },
+ "hold_05": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH orders_2024 AS (\n  SELECT\n    fo.gross_margin,\n    dc.customer_segment\n  FROM fact_orders AS fo\n  JOIN dim_customer AS dc\n    ON fo.customer_id = dc.customer_id\n  JOIN dim_date AS dd\n    ON fo.order_date = dd.date\n  WHERE\n    dd.year = 2024\n)\nSELECT\n  o.customer_segment,\n  SUM(o.gross_margin) AS gross_margin\nFROM orders_2024 AS o\nGROUP BY\n  o.customer_segment\nORDER BY\n  gross_margin DESC\nLIMIT 1000"
+  ],
+  "answer": "The query returned 4 rows. The first one is Customer segment: Regular, Gross margin: 409,343.83. See the table for the rest.",
+  "retries": 1,
+  "latency_ms": 28212,
+  "tokens": 3900
+ },
+ "hold_06": {
+  "passed": false,
+  "reason": "no result: out_of_scope",
+  "sql": [],
+  "answer": "I cannot calculate stock received because the inventory tables are not available in the provided schema. I can answer questions about orders, sales, deliveries, customers, and products using the fact_orders table.",
+  "retries": 0,
+  "latency_ms": 19459,
+  "tokens": 2366
+ },
+ "hold_07": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  dim_date.year_month AS year_month,\n  ROUND(SUM(fact_marketing.spend) / NULLIF(SUM(fact_marketing.conversions), 0), 2) AS cost_per_conversion\nFROM fact_marketing\nJOIN dim_date\n  ON fact_marketing.date = dim_date.date\nWHERE\n  dim_date.year = 2024 AND dim_date.month BETWEEN 1 AND 6\nGROUP BY\n  dim_date.year_month\nORDER BY\n  dim_date.year_month\nLIMIT 1000"
+  ],
+  "answer": "The query returned 6 rows. The first one is Year month: 2024-01, Cost per conversion: 54.36. See the table for the rest.",
+  "retries": 0,
+  "latency_ms": 11539,
+  "tokens": 1826
+ },
+ "hold_08": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  order_hour AS hour,\n  COUNT(order_id) AS order_count\nFROM fact_orders\nGROUP BY\n  order_hour\nORDER BY\n  order_count DESC\nLIMIT 1"
+  ],
+  "answer": "Hour: 8, Order count: 240.",
+  "retries": 0,
+  "latency_ms": 19993,
+  "tokens": 2393
+ },
+ "hold_09": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  payment_method,\n  100.0 * SUM(is_on_time) / COUNT(order_id) AS on_time_rate\nFROM fact_orders\nGROUP BY\n  payment_method\nORDER BY\n  on_time_rate ASC\nLIMIT 1"
+  ],
+  "answer": "Payment method: Wallet, On time rate: 68.01.",
+  "retries": 0,
+  "latency_ms": 17778,
+  "tokens": 2447
+ },
+ "hold_10": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "WITH inventory_2024 AS (\n  SELECT\n    product_id,\n    SUM(stock_received) AS total_received,\n    SUM(damaged_stock) AS total_damaged\n  FROM fact_inventory AS fi\n  JOIN dim_date AS d\n    ON fi.date = d.date\n  WHERE\n    d.year = 2024\n  GROUP BY\n    product_id\n)\nSELECT\n  COUNT(*) AS products_exceeding_damage\nFROM inventory_2024\nWHERE\n  total_damaged > total_received\nLIMIT 1000"
+  ],
+  "answer": "Products exceeding damage: 11.",
+  "retries": 0,
+  "latency_ms": 5184,
+  "tokens": 2574
+ },
+ "hold_11": {
+  "passed": true,
+  "reason": "",
+  "sql": [
+   "SELECT\n  ROUND(100.0 * SUM(CASE WHEN day_part = 'Night' THEN 1 ELSE 0 END) / COUNT(*), 1) AS share_late_night_percent\nFROM fact_orders\nWHERE\n  is_on_time = 0\nLIMIT 1000"
+  ],
+  "answer": "Share late night percent: 11.50.",
+  "retries": 0,
+  "latency_ms": 9508,
+  "tokens": 2586
+ },
+ "hold_12": {
+  "passed": true,
+  "reason": "",
+  "sql": [],
+  "answer": "Inactive is a CRM label assigned to customers in the dim_customer table. It indicates a segment of customers who are considered inactive in the company's classification, but they can still place orders.",
+  "retries": 0,
+  "latency_ms": 21371,
+  "tokens": 2606
+ }
+}

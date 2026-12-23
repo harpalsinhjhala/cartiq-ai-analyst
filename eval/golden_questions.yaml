@@ -138,6 +138,14 @@
   sql: >-
     SELECT SUM(quantity) FROM fact_orders JOIN dim_product USING(product_id) JOIN dim_customer USING(customer_id) WHERE category='Pharmacy' AND customer_segment='Premium'
 
+# Moved from the held-out set after it exposed a retrieval bug.
+- id: join_07
+  category: join
+  question: "How many units of stock did we receive for Baby Care in Q2 2024?"
+  check: result
+  sql: >-
+    SELECT SUM(stock_received) FROM fact_inventory JOIN dim_product USING(product_id) WHERE category='Baby Care' AND date BETWEEN '2024-04-01' AND '2024-06-30'
+
 # --- time trends -------------------------------------------------------------
 - id: time_01
   category: time

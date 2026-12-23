@@ -118,7 +118,7 @@ class AgentGraph:
         return {}
 
     def retrieve(self, state: AgentState) -> dict[str, Any]:
-        """Find the relevant metrics, tables and glossary sections."""
+        """Find the relevant metrics and glossary sections."""
         # A follow-up like "now for Pune" only makes sense with the question before it.
         query = " ".join([t["question"] for t in state["history"][-1:]] + [state["question"]])
         return {
@@ -132,7 +132,7 @@ class AgentGraph:
         user = prompts.plan_user(
             question=state["question"],
             history=_format_history(state["history"]),
-            schema=self.tools.get_schema(context.tables),
+            schema=self.tools.get_schema(),
             metrics="\n".join(m.to_prompt() for m in context.metrics),
             filters="\n".join(f"- {p}: {sql}" for p, sql in context.filters.items()),
             rules=self.tools.rules,
@@ -199,7 +199,7 @@ class AgentGraph:
         step = state["steps"][index]
         user = prompts.fix_user(
             state["standalone_question"],
-            self.tools.get_schema(state["context"].tables),
+            self.tools.get_schema(),
             step["sql"],
             state["error"] or "",
         )
@@ -229,7 +229,8 @@ class AgentGraph:
         if not state["with_insight"] or all(df.empty for df in results):
             return fallback
         tables = "\n\n".join(
-            f"{step['title']} ({len(df)} rows)\n{df.head(MAX_ROWS_IN_PROMPT).round(2).to_csv(index=False)}"
+            f"{step['title']} ({len(df)} rows)\n"
+            f"{df.head(MAX_ROWS_IN_PROMPT).round(2).to_csv(index=False)}"
             for df, step in zip(results, state["steps"], strict=True)
         )
         try:

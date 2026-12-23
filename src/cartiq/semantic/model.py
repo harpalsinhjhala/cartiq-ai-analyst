@@ -84,13 +84,6 @@ class SemanticModel:
         """{table: {column: type}} in the shape sqlglot expects."""
         return {t.name: {c.name: c.type for c in t.columns} for t in self.tables.values()}
 
-    def join_tables(self, table: str) -> set[str]:
-        """Tables that `table` can join to."""
-        found = set()
-        for join in self.tables[table].joins:
-            found |= {side.strip().split(".")[0] for side in join.split("=")}
-        return found - {table}
-
     def match_synonyms(self, question: str) -> tuple[list[str], dict[str, str]]:
         """Metric ids and filters whose synonyms appear in the question as whole words."""
         metric_ids = [m.id for m in self.metrics.values() if _mentions(question, m.synonyms)]

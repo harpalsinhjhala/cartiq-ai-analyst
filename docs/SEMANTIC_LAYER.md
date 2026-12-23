@@ -15,7 +15,7 @@ The language model doesn't know what "last month" or "ROAS" means here. The [sem
 
 1. Whole-word synonym matches select metrics, for example "sales" → `gmv`.
 2. Vector search adds up to four metrics that are close in meaning.
-3. The tables those metrics need, plus the tables they join to, go into the prompt. Without a synonym match, all tables do.
+3. All six tables go into the prompt. An earlier version sent only the tables the matched metrics needed; it failed when a synonym matched the wrong metric (see [EVALUATION.md](EVALUATION.md)).
 4. Business rules are added with real dates filled in.
 
 ## Rules worth knowing

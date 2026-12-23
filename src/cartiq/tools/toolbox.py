@@ -1,7 +1,7 @@
 """The tools shared by the agent and the MCP server.
 
 get_schema             tables and columns, as prompt text
-search_semantic_layer  metrics, filters and tables relevant to a question
+search_semantic_layer  metrics and filters relevant to a question
 search_docs            glossary sections relevant to a question
 run_sql                validate, then run, a read-only query
 make_chart             Plotly figure for a result
@@ -28,7 +28,6 @@ class SemanticContext:
     """The part of the semantic layer that matters for one question."""
 
     metrics: list[Metric]
-    tables: list[str]
     filters: dict[str, str]
 
 
@@ -56,9 +55,8 @@ class Toolbox:
         self.index = index or build_index(self.model)
         self.rules = resolve_rules(self.model, self.con)
 
-    def get_schema(self, tables: list[str] | None = None) -> str:
-        names = tables or list(self.model.tables)
-        return "\n\n".join(self.model.tables[n].to_prompt() for n in names)
+    def get_schema(self) -> str:
+        return "\n\n".join(table.to_prompt() for table in self.model.tables.values())
 
     def search_semantic_layer(self, question: str) -> SemanticContext:
         """Exact synonym matches first, then metrics that are close in meaning."""
@@ -68,14 +66,7 @@ class Toolbox:
         ]
         ids = list(dict.fromkeys(matched + similar))[:MAX_METRICS]
         metrics = [self.model.metrics[i] for i in ids]
-        if not matched:
-            # Nothing certain to go on: show every table rather than guess wrong.
-            return SemanticContext(metrics, list(self.model.tables), filters)
-        needed = {t for i in matched for t in self.model.metrics[i].tables}
-        needed |= {t for t in self.model.tables if any(f"{t}." in f for f in filters.values())}
-        for table in list(needed):
-            needed |= self.model.join_tables(table)
-        return SemanticContext(metrics, [t for t in self.model.tables if t in needed], filters)
+        return SemanticContext(metrics, filters)
 
     def search_docs(self, question: str, limit: int = 3) -> list[Document]:
         return self.index.search(question, "glossary", limit)

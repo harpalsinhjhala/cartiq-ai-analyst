@@ -80,8 +80,8 @@ Short records of the significant choices, why they were made, and what they cost
 **Cost:** It checks numbers, not words. "Higher than all others" can still be wrong; see Limitations in the README.
 
 ## ADR-017: Small retrieval, exact matches first
-**Decision:** Synonyms are matched as whole words first. Vector search adds metrics that are close in meaning. If no synonym matches, the prompt gets all six tables.
-**Why:** With 23 metrics, exact matches are more reliable than similarity scores. Vector search covers wording nobody listed. Sending too much schema costs a few tokens; sending too little makes the question impossible.
+**Decision:** Synonyms are matched as whole words first. Vector search adds metrics that are close in meaning. The schema of all six tables is always sent.
+**Why:** With 23 metrics, exact matches are more reliable than similarity scores. Vector search covers wording nobody listed. An earlier version also trimmed the schema to the tables of the matched metrics. A held-out question failed because "units" matched *units sold* and the inventory table was left out. At six tables, trimming saves little; it would be needed again with hundreds.
 
 ## ADR-018: The aggregate tables are not offered to the agent
 **Decision:** The semantic layer lists the six facts and dimensions, not the `agg_*` tables.
