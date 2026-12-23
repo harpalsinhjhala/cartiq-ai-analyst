@@ -53,3 +53,36 @@ Short records of the significant choices, why they were made, and what they cost
 ## ADR-011: DQ checks are written as SQL
 **Decision:** Each check is a `SELECT COUNT(*)` of failing rows, with severity `error` (fails the run) or `warn` (reported only).
 **Why:** Anyone who knows SQL can read, review and add checks. The same checks run locally and in the Databricks notebook. Results are appended to a Delta table, so trends across runs can be queried.
+
+## ADR-012: The app runs from a committed Parquet snapshot, PySpark is optional
+**Context:** The app only reads Gold, but the pipeline needs Java, Spark and, on Windows, winutils.
+**Decision:** `make snapshot` exports Gold to `data/gold_snapshot` (440 KB, committed). The app uses the pipeline output if it exists, else the snapshot. PySpark is an optional dependency.
+**Why:** Anyone can try the app in minutes, and Docker and CI stay small.
+**Cost:** The snapshot must be refreshed by hand after a pipeline change.
+
+## ADR-013: Query a locked in-memory copy, not the files
+**Decision:** At startup the Gold tables are loaded into in-memory DuckDB. External access is then switched off and the configuration locked.
+**Why:** Text-to-SQL runs SQL written by a model. The validator is the first barrier; this is the second. Even a query that got past the validator can't read a file or damage the data.
+**Cost:** Everything must fit in memory. With large data this becomes a read-only warehouse role instead.
+
+## ADR-014: One planning call instead of a chain of small ones
+**Decision:** Resolving the follow-up, choosing the route and writing the SQL is one LLM call. A second call writes the insight.
+**Why:** Separate calls for routing, rewriting and SQL would double latency and quota use, and each hand-over can lose information. The free tier allows about 8,000 tokens a minute.
+**Cost:** One prompt does several jobs, so a prompt change can have side effects. The golden questions exist to catch that.
+
+## ADR-015: Rules decide everything that doesn't need a language model
+**Decision:** Input guard, SQL validation, chart choice, metric lookup by synonym and the number check are plain code.
+**Why:** Code is testable, free and gives the same result every time.
+
+## ADR-016: Check the numbers in the written insight
+**Decision:** Each number in the text must be found in the query result, as a value, a column total or a difference between two rows. If not, the text is dropped and the result is stated by a template.
+**Why:** A wrong number in a confident sentence is the worst failure for an analytics tool.
+**Cost:** It checks numbers, not words. "Higher than all others" can still be wrong; see Limitations in the README.
+
+## ADR-017: Small retrieval, exact matches first
+**Decision:** Synonyms are matched as whole words first. Vector search adds metrics that are close in meaning. If no synonym matches, the prompt gets all six tables.
+**Why:** With 23 metrics, exact matches are more reliable than similarity scores. Vector search covers wording nobody listed. Sending too much schema costs a few tokens; sending too little makes the question impossible.
+
+## ADR-018: The aggregate tables are not offered to the agent
+**Decision:** The semantic layer lists the six facts and dimensions, not the `agg_*` tables.
+**Why:** Two ways to calculate GMV means two ways to get it wrong, and at 5,000 orders the speed gain is nil. They remain for BI tools and for the pipeline's reconciliation checks.
