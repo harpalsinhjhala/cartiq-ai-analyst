@@ -36,6 +36,8 @@ def make_chart(df: pd.DataFrame, chart_type: str = "auto", title: str = "") -> d
     if series is None and df[x].duplicated().any():
         return None  # several rows per axis value and no way to tell them apart
 
+    if not title or len(measures) > 1:
+        title = f"{label(y)} by {label(x).lower()}"  # name only what is drawn
     figure = go.Figure()
     horizontal = kind == "bar" and not _is_time(df, x) and series is None
     groups = [(None, df)] if series is None else list(df.groupby(series, sort=False))

@@ -38,6 +38,12 @@ class QueryResult:
     data: pd.DataFrame
 
 
+def run_checked_sql(con: duckdb.DuckDBPyConnection, model: SemanticModel, sql: str) -> QueryResult:
+    """The only way SQL reaches the database: validate, then run with a timeout."""
+    checked = validate_sql(sql, model.schema(), model.sensitive_columns)
+    return QueryResult(checked.sql, run_query(con, checked.sql))
+
+
 class Toolbox:
     def __init__(
         self,
@@ -75,8 +81,7 @@ class Toolbox:
         return self.index.search(question, "glossary", limit)
 
     def run_sql(self, sql: str) -> QueryResult:
-        checked = validate_sql(sql, self.model.schema(), self.model.sensitive_columns)
-        return QueryResult(checked.sql, run_query(self.con, checked.sql))
+        return run_checked_sql(self.con, self.model, sql)
 
     def make_chart(self, df: pd.DataFrame, chart_type: str = "auto", title: str = ""):
         return make_chart(df, chart_type, title)

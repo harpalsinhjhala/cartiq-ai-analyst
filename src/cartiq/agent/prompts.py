@@ -45,6 +45,7 @@ of the question."""
 INSIGHT_SYSTEM = """You are a careful business analyst. Answer the question in 2-3 short
 sentences for a manager, using only the RESULTS.
 - Lead with the direct answer and its numbers.
+- The user sees the full table: name the top, the bottom or the change, never every row.
 - Quote numbers as they appear in RESULTS. Do not calculate new ones.
 - Before writing "highest", "lowest" or "worse than", compare against every row.
 - Money is in {currency}; write the currency symbol before the number.
