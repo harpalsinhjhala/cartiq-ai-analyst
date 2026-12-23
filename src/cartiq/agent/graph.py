@@ -229,7 +229,7 @@ class AgentGraph:
         if not state["with_insight"] or all(df.empty for df in results):
             return fallback
         tables = "\n\n".join(
-            f"{step['title']} ({len(df)} rows)\n{df.head(MAX_ROWS_IN_PROMPT).to_csv(index=False)}"
+            f"{step['title']} ({len(df)} rows)\n{df.head(MAX_ROWS_IN_PROMPT).round(2).to_csv(index=False)}"
             for df, step in zip(results, state["steps"], strict=True)
         )
         try:

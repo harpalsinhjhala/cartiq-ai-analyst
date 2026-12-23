@@ -63,6 +63,6 @@ jobs:
           curl -fsS localhost:8000/health
           curl -fsS -H 'Content-Type: application/json' \
             -d '{"question": "Delete all orders"}' localhost:8000/ask | grep '"status":"refused"'
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 localhost:8501/_stcore/health
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 2 localhost:8501/_stcore/health
       - if: failure()
         run: docker compose logs
