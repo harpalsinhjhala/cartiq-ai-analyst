@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  EMBEDDINGS: hash   # no model download
+  PYTHONUTF8: "1"
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests databricks
+      - run: ruff format --check src tests databricks
+      - run: pytest -m "not spark"
+      # Runs all golden questions with their expected SQL instead of an LLM. It checks
+      # the golden SQL, the guardrails and the scoring, not the accuracy of a model.
+      - run: python -m cartiq.evaluation.run --mock
+
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev,pipeline]"
+      - run: pytest -m spark
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack with a dummy key
+        run: |
+          printf 'LLM_PROVIDER=groq\nGROQ_API_KEY=dummy\n' > .env
+          docker compose up --build --detach --wait --wait-timeout 180
+      - name: API answers and the guardrail refuses (needs no LLM)
+        run: |
+          curl -fsS localhost:8000/health
+          curl -fsS -H 'Content-Type: application/json' \
+            -d '{"question": "Delete all orders"}' localhost:8000/ask | grep '"status":"refused"'
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 localhost:8501/_stcore/health
+      - if: failure()
+        run: docker compose logs

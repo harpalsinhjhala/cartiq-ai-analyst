@@ -1,0 +1,10 @@
+*
+!pyproject.toml
+!README.md
+!src
+!semantic
+!docs/business_glossary.md
+!data/gold_snapshot
+!.streamlit
+**/__pycache__
+**/*.egg-info

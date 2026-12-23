@@ -1,0 +1,26 @@
+services:
+  api:
+    build: .
+    image: cartiq
+    env_file: .env
+    ports: ["8000:8000"]
+    volumes:
+      - logs:/app/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  ui:
+    image: cartiq
+    command: streamlit run src/cartiq/ui/app.py --server.address 0.0.0.0 --server.headless true
+    environment:
+      CARTIQ_API_URL: http://api:8000   # the UI container never sees the LLM key
+    ports: ["8501:8501"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  logs:

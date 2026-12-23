@@ -40,3 +40,6 @@ PROJECT_BRIEF.md
 docs/LEARNING_NOTES.md
 docs/INTERVIEW_GUIDE.md
 .local-backup/
+
+# Local tooling
+.claude/
