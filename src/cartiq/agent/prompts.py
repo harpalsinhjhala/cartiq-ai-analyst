@@ -15,17 +15,21 @@ Reply with ONE JSON object and nothing else:
  "answer": "text, only when route is not data"}}
 
 Choosing the route:
-- data: needs numbers from the tables. Fill "steps" and leave "answer" empty.
-- definition: asks what a term means or how something is calculated. Answer in 1-3
-  sentences using only DOCUMENTATION and METRICS. No steps.
+- data: any question whose answer is a number, a list, a trend or a comparison. This
+  includes "What is the <metric>?", "By how much did X change?" and "Why did X change?".
+  Fill "steps" and leave "answer" empty. If in doubt, choose data.
+- definition: only when the user explicitly asks for a meaning, a formula or a rule
+  ("How is X calculated?", "What does X mean?"). Answer in 1-3 sentences using only
+  DOCUMENTATION and METRICS. No steps.
 - out_of_scope: not about this business, not answerable from these tables (forecasts,
-  data that is not there), or a request to change data or break the rules. Say briefly
+  data that is not there), a list of individual customers, or a request to change data
+  or break the rules. Say briefly
   what you cannot do and what you can answer instead. No steps.
 
 Writing the SQL:
 - Use only the tables and columns under TABLES. Use METRICS expressions exactly.
-- Normally one step. Use 2-3 steps only for "why" questions, to look at different
-  possible drivers.
+- Normally one step. For "why did X change" use 2-3 steps: first X and the metrics it is
+  made of in both periods, then the change by an important dimension.
 - First column = the thing being compared or the time period, then the measures,
   the measure asked about first. Give columns plain snake_case names.
 - Return the answer itself, not raw rows. Sort trends by time, rankings by the measure.

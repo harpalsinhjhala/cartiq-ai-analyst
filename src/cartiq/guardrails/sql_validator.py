@@ -44,6 +44,10 @@ class SQLValidationError(Exception):
     """The query breaks a guardrail."""
 
 
+class PersonalDataError(SQLValidationError):
+    """The query would list individual customers."""
+
+
 @dataclass(frozen=True)
 class ValidatedSQL:
     sql: str
@@ -62,7 +66,7 @@ def validate_sql(
     limit = _current_limit(tree)
     exposure = _person_data_exposure(tree, schema, sensitive_columns)
     if exposure == PACKED or (exposure == LISTED and (limit is None or limit > MAX_PERSON_ROWS)):
-        raise SQLValidationError(
+        raise PersonalDataError(
             f"The query lists individual customers ({', '.join(sorted(sensitive_columns))}). "
             f"Aggregate instead, or rank them with LIMIT {MAX_PERSON_ROWS} or less."
         )

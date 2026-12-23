@@ -1,0 +1,87 @@
+# Held-out questions: written before the improved version was run, scored once, never
+# used to tune prompts or the semantic layer. If one is used for tuning, move it to
+# golden_questions.yaml and write a new one.
+
+- id: hold_01
+  category: simple
+  question: "What's our click-through rate?"
+  check: result
+  sql: >-
+    SELECT 100.0*SUM(clicks)/SUM(impressions) FROM fact_marketing
+
+- id: hold_02
+  category: simple
+  question: "How long does a delivery take on average?"
+  check: result
+  sql: >-
+    SELECT AVG(delivery_minutes) FROM fact_orders
+
+- id: hold_03
+  category: filter
+  question: "How many orders in August 2024 got a rating of 1 or 2?"
+  check: result
+  sql: >-
+    SELECT COUNT(*) FROM fact_orders WHERE rating<=2 AND order_date BETWEEN '2024-08-01' AND '2024-08-31'
+
+- id: hold_04
+  category: filter
+  question: "How many brand new customers did we win last month?"
+  check: result
+  sql: >-
+    SELECT COUNT(DISTINCT customer_id) FROM fact_orders WHERE is_first_order AND order_date BETWEEN '2024-10-01' AND '2024-10-31'
+
+- id: hold_05
+  category: join
+  question: "Break down profit by customer segment for 2024"
+  check: result
+  sql: >-
+    SELECT customer_segment, SUM(gross_margin) FROM fact_orders JOIN dim_customer USING(customer_id) WHERE order_date>='2024-01-01' GROUP BY 1
+
+- id: hold_06
+  category: join
+  question: "How many units of stock did we receive for Baby Care in Q2 2024?"
+  check: result
+  sql: >-
+    SELECT SUM(stock_received) FROM fact_inventory JOIN dim_product USING(product_id) WHERE category='Baby Care' AND date BETWEEN '2024-04-01' AND '2024-06-30'
+
+- id: hold_07
+  category: time
+  question: "Show cost per conversion by month for the first half of 2024"
+  check: result
+  ignore_labels: true
+  sql: >-
+    SELECT year_month, SUM(spend)/SUM(conversions) FROM fact_marketing JOIN dim_date USING(date) WHERE year_month BETWEEN '2024-01' AND '2024-06' GROUP BY 1
+
+- id: hold_08
+  category: ranking
+  question: "Which hour of the day gets the most orders?"
+  check: result
+  sql: >-
+    SELECT order_hour FROM fact_orders GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1
+
+- id: hold_09
+  category: ranking
+  question: "Which payment method has the worst on-time rate?"
+  check: result
+  sql: >-
+    SELECT payment_method FROM fact_orders GROUP BY 1 ORDER BY AVG(is_on_time) LIMIT 1
+
+- id: hold_10
+  category: multi_step
+  question: "How many products had more damaged units than received units in 2024?"
+  check: result
+  sql: >-
+    SELECT COUNT(*) FROM (SELECT product_id FROM fact_inventory WHERE date>='2024-01-01' GROUP BY 1 HAVING SUM(damaged_stock)>SUM(stock_received))
+
+- id: hold_11
+  category: multi_step
+  question: "What share of late orders happened at night between 9 pm and midnight?"
+  check: result
+  sql: >-
+    SELECT 100.0*SUM(CASE WHEN day_part='Night' THEN 1 ELSE 0 END)/COUNT(*) FROM fact_orders WHERE is_on_time=0
+
+- id: hold_12
+  category: definition
+  question: "What does Inactive mean as a customer segment?"
+  check: definition
+  must_mention: [label]

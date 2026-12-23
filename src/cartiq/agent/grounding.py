@@ -27,6 +27,8 @@ MAX_PAIRWISE_ROWS = 60
 
 def ungrounded_numbers(text: str, question: str, results: list[pd.DataFrame]) -> list[str]:
     """Numbers in `text` that cannot be traced to the results or the question."""
+    # Some models group digits with thin or non-breaking spaces: 1\u202f850\u202f583.
+    text = re.sub(r"(?<=\d)[\u00a0\u2009\u202f](?=\d{3}\b)", "", text)
     known = _known_values(results)
     # Dates and labels such as '2024-10' or '11-15 min' are compared as text.
     context = question + " " + " ".join(df.to_csv(index=False) for df in results)

@@ -32,6 +32,7 @@ jobs:
       # Runs all golden questions with their expected SQL instead of an LLM. It checks
       # the golden SQL, the guardrails and the scoring, not the accuracy of a model.
       - run: python -m cartiq.evaluation.run --mock
+      - run: python -m cartiq.evaluation.run --mock --questions eval/holdout_questions.yaml
 
   pipeline:
     runs-on: ubuntu-latest

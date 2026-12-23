@@ -32,5 +32,5 @@ filters:
   bad ratings: fact_orders.rating <= 2
   low ratings: fact_orders.rating <= 2
   weekend: dim_date.is_weekend
-  weekday: NOT dim_date.is_weekend
+  weekdays: NOT dim_date.is_weekend
   fresh produce: dim_product.category = 'Fruits & Vegetables'

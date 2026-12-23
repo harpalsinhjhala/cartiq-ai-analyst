@@ -64,6 +64,7 @@ RESULT = pd.DataFrame({"month": ["2024-09", "2024-10"], "gmv": [518695.03, 53770
         "GMV reached ₹5.38 lakh, up from ₹5.19 lakh.",
         "GMV rose by ₹19,007.91 to ₹537,703.",
         "GMV grew over the 2 months.",
+        "GMV was 537\u202f702.94.",
     ],
 )
 def test_numbers_from_the_result_are_accepted(text):

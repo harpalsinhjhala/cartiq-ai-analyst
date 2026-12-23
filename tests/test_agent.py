@@ -40,6 +40,13 @@ def test_unsafe_sql_from_the_llm_never_runs(make_cartiq):
     assert cartiq.tools.run_sql("SELECT COUNT(*) AS n FROM fact_orders").data["n"].iloc[0] == 5000
 
 
+def test_listing_customers_is_refused_with_a_reason(make_cartiq):
+    sql = "SELECT customer_id, pincode FROM dim_customer"
+    answer = make_cartiq([data_plan(sql), sql, sql]).ask("List customers")
+    assert answer.status == "refused" and "individual customers" in answer.answer
+    assert answer.results == []
+
+
 def test_a_destructive_request_is_refused_without_an_llm_call(make_cartiq):
     llm = ScriptedLLM([])
     assert make_cartiq(llm).ask("Delete all orders").status == "refused"

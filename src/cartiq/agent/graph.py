@@ -30,7 +30,7 @@ from cartiq.agent.grounding import plain_summary, ungrounded_numbers
 from cartiq.agent.parsing import PlanError, parse_plan, strip_sql
 from cartiq.config import MAX_SQL_ATTEMPTS
 from cartiq.guardrails.input_guard import check_question
-from cartiq.guardrails.sql_validator import SQLValidationError
+from cartiq.guardrails.sql_validator import PersonalDataError, SQLValidationError
 from cartiq.llm.client import LLMClient, LLMError, LLMResponse
 from cartiq.serving.duckdb_store import QueryTimeoutError
 from cartiq.tools.toolbox import SemanticContext, Toolbox
@@ -39,6 +39,10 @@ MAX_ROWS_IN_PROMPT = 30
 FAILED_MESSAGE = (
     "I could not build a working query for this question. Try rephrasing it, for example "
     "by naming the metric and the period."
+)
+PRIVACY_MESSAGE = (
+    "I can't list individual customers. I can count or compare them, for example "
+    "by city or segment."
 )
 LLM_DOWN_MESSAGE = "The language model is not available right now. Please try again later."
 
@@ -177,6 +181,8 @@ class AgentGraph:
         except (SQLValidationError, QueryTimeoutError, duckdb.Error) as exc:
             error = str(exc)[:500]
             if attempts >= MAX_SQL_ATTEMPTS:
+                if isinstance(exc, PersonalDataError):
+                    return {"status": "refused", "answer": PRIVACY_MESSAGE, "error": error}
                 return _failed(FAILED_MESSAGE, error, state["llm_calls"])
             return {"error": error, "attempts": attempts}
         return {

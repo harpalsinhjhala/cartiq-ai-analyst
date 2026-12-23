@@ -3,6 +3,7 @@
     python -m cartiq.evaluation.run                    real LLM from .env
     python -m cartiq.evaluation.run --resume           continue after a rate limit
     python -m cartiq.evaluation.run --only flt_01,agg_02
+    python -m cartiq.evaluation.run --questions eval/holdout_questions.yaml --name holdout
     python -m cartiq.evaluation.run --mock             no LLM: checks the harness (CI)
 
 Questions the LLM could not answer because of a rate limit are "not run". They are
@@ -170,9 +171,10 @@ def main() -> int:
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--only", default="", help="comma-separated question ids")
     parser.add_argument("--name", default="latest", help="report name in eval/results")
+    parser.add_argument("--questions", type=Path, default=QUESTIONS)
     args = parser.parse_args()
 
-    items = load_questions()
+    items = load_questions(args.questions)
     if args.only:
         wanted = set(args.only.split(","))
         items = [i for i in items if i["id"] in wanted]

@@ -21,5 +21,8 @@ COPY --chown=cartiq docs/business_glossary.md ./docs/business_glossary.md
 COPY --chown=cartiq data/gold_snapshot ./data/gold_snapshot
 COPY --chown=cartiq .streamlit ./.streamlit
 
+# Must exist and belong to the app user, or the logs volume is mounted as root.
+RUN mkdir logs
+
 EXPOSE 8000 8501
 CMD ["uvicorn", "cartiq.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
